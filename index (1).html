@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gifta</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo192.png">
+<style>
+:root{--primary:#4CAF50;--accent:#FF9800;--bg:#fff;--muted:#666;--card:#fff}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial}
+body{margin:0;background:linear-gradient(180deg,#fff 0%, #f7f7fb 100%);color:#222}
+.header{background:linear-gradient(90deg,#FF6B35,#7B2CBF);padding:28px 16px;color:white;text-align:center}
+.logo{height:56px;width:56px;border-radius:12px;display:inline-block;vertical-align:middle;margin-right:12px;background:url('logo192.png') center/cover no-repeat}
+.title{display:inline-block;font-size:20px;font-weight:700;vertical-align:middle}
+.container{padding:18px;max-width:720px;margin:18px auto}
+.button{background:var(--accent);color:#fff;padding:12px 16px;border-radius:12px;border:none;font-weight:700;width:100%;font-size:16px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.08)}
+.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:white;border-top:1px solid #eee;display:flex;gap:8px;padding:8px 10px;justify-content:space-around}
+.nav button{background:transparent;border:none;padding:8px;color:#444;font-weight:600}
+.input, textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid #eee;margin-bottom:8px}
+.gift-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:linear-gradient(90deg,#fff,#fff)}
+.small{font-size:13px;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:28px}
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo" id="topLogo"></div>
+    <div class="title">Gifta</div>
+  </div>
+  <div id="app" class="container">
+    <div id="homeView">
+      <div class="card">
+        <h2 style="margin:0">Send a gift to someone you care about</h2>
+        <p class="small">Instant airtime, data, cash and greeting cards.</p>
+        <div style="margin-top:12px">
+          <button class="button" onclick="navigate('send')">Send Gift 🎁</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Quick actions</h3>
+        <div style="display:flex;gap:8px">
+          <button style="flex:1" class="button" onclick="navigate('send')">Send</button>
+          <button style="flex:1;background:var(--primary)" class="button" onclick="navigate('gifts')">My Gifts</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Featured</h3>
+        <p class="small">Try Gifta at your next event — create an event code and invite people to contribute.</p>
+      </div>
+    </div>
+    <div id="sendView" style="display:none">
+      <div class="card">
+        <h2 style="margin-top:0">Send Gift</h2>
+        <input id="recipient" class="input" placeholder="Recipient name or phone" />
+        <select id="giftType" class="input">
+          <option value="">Select gift type</option>
+          <option>Birthday</option>
+          <option>Appreciation</option>
+          <option>Eid</option>
+          <option>Airtime</option>
+          <option>Data</option>
+          <option>Money</option>
+        </select>
+        <textarea id="message" rows="4" class="input" placeholder="Add a message (optional)"></textarea>
+        <button class="button" onclick="sendGift()">Send Gift</button>
+        <div style="height:8px"></div>
+        <button class="button" style="background:#eee;color:#333" onclick="navigate('home')">Cancel</button>
+      </div>
+    </div>
+    <div id="giftsView" style="display:none">
+      <div class="card">
+        <h2 style="margin-top:0">My Gifts</h2>
+        <div id="giftsList"></div>
+        <div id="emptyMsg" class="empty" style="display:none">You haven't sent any gifts yet.</div>
+        <div style="margin-top:8px">
+          <button class="button" style="background:#eee;color:#333" onclick="clearGifts()">Clear all</button>
+        </div>
+      </div>
+    </div>
+    <div id="profileView" style="display:none">
+      <div class="card">
+        <h2 style="margin-top:0">Profile</h2>
+        <p class="small">Gifta account (local demo). You can later connect with phone auth or email.</p>
+      </div>
+    </div>
+  </div>
+  <div class="nav" role="navigation">
+    <button onclick="navigate('home')">Home</button>
+    <button onclick="navigate('send')">Send</button>
+    <button onclick="navigate('gifts')">Gifts</button>
+    <button onclick="navigate('profile')">Profile</button>
+  </div>
+<script>
+function navigate(view){
+  document.getElementById('homeView').style.display = view==='home' ? '' : 'none';
+  document.getElementById('sendView').style.display = view==='send' ? '' : 'none';
+  document.getElementById('giftsView').style.display = view==='gifts' ? '' : 'none';
+  document.getElementById('profileView').style.display = view==='profile' ? '' : 'none';
+}
+function loadGifts(){
+  const list = JSON.parse(localStorage.getItem('gifta_gifts') || '[]');
+  const container = document.getElementById('giftsList');
+  container.innerHTML = '';
+  if(list.length===0){
+    document.getElementById('emptyMsg').style.display='block';
+  } else {
+    document.getElementById('emptyMsg').style.display='none';
+    list.slice().reverse().forEach(g=>{
+      const div = document.createElement('div');
+      div.className='gift-item';
+      div.innerHTML = `<div><strong>${escapeHtml(g.recipient)}</strong><div class="small">${escapeHtml(g.type)} • ${new Date(g.date).toLocaleString()}</div><div class="small">${escapeHtml(g.message)}</div></div><div class="small">₦${g.amount || '0'}</div>`;
+      container.appendChild(div);
+    });
+  }
+}
+function sendGift(){
+  const recipient = document.getElementById('recipient').value.trim();
+  const type = document.getElementById('giftType').value;
+  const message = document.getElementById('message').value.trim();
+  if(!recipient || !type){ alert('Please enter recipient and choose a gift type'); return; }
+  const list = JSON.parse(localStorage.getItem('gifta_gifts') || '[]');
+  list.push({recipient,type,message,amount:0,date:new Date().toISOString()});
+  localStorage.setItem('gifta_gifts', JSON.stringify(list));
+  alert('Gift saved locally. This demo uses local storage.');
+  document.getElementById('recipient').value=''; document.getElementById('giftType').value=''; document.getElementById('message').value='';
+  navigate('gifts'); loadGifts();
+}
+function clearGifts(){ if(confirm('Clear all saved gifts?')){ localStorage.removeItem('gifta_gifts'); loadGifts(); } }
+function escapeHtml(text){ return text.replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];}); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('/service-worker.js').catch(()=>{}); }
+loadGifts();
+</script>
+</body>
+</html>

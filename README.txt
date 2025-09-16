@@ -1,0 +1,1 @@
+Gifta PWA styled demo. Upload all files to the root of your GitHub repo.
